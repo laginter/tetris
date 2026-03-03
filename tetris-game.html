@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>TETRIS</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0a0a1a;color:#fff;font-family:'Courier New',monospace;display:flex;align-items:center;justify-content:center;min-height:100vh;overflow:hidden;}
+#app{width:100%;display:flex;align-items:center;justify-content:center;}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:20px;}
+.screen.active{display:flex;}
+/* HOME */
+#title{font-size:clamp(3rem,10vw,6rem);font-weight:900;letter-spacing:10px;color:#00f0f0;text-shadow:0 0 20px #00f0f0,0 0 40px #00f0f0;margin:10px 0;animation:glow 3s infinite;}
+.subtitle{font-size:.55rem;letter-spacing:12px;color:#00f0f0;opacity:.6;margin-bottom:6px;}
+.dots{font-size:.55rem;letter-spacing:14px;color:#00f0f0;opacity:.4;margin:6px 0 24px;}
+.stats-row{display:flex;gap:20px;margin-bottom:32px;}
+.stat-box{background:#12122a;border:1px solid #00f0f044;padding:10px 22px;text-align:center;}
+.stat-label{font-size:.5rem;letter-spacing:4px;opacity:.5;margin-bottom:4px;}
+.stat-val{font-size:1.2rem;font-weight:700;color:#00f0f0;}
+.coin-val{color:#ffd700;}
+.btn{background:transparent;border:2px solid var(--bc,#00f0f0);color:var(--bc,#00f0f0);font-family:'Courier New',monospace;font-size:.9rem;font-weight:700;letter-spacing:4px;padding:12px 36px;cursor:pointer;text-transform:uppercase;transition:all .25s;width:240px;margin:6px 0;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);}
+.btn:hover{background:var(--bc,#00f0f0);color:#0a0a1a;}
+.btn-red{--bc:#ff4444;}
+/* DIFFICULTY */
+.diff-cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:16px;}
+.diff-card{background:#12122a;border:2px solid #00f0f033;padding:24px 28px;cursor:pointer;text-align:center;min-width:140px;transition:all .3s;}
+.diff-card:hover{border-color:#00f0f0;box-shadow:0 0 24px #00f0f044;}
+.diff-icon{font-size:1.8rem;margin-bottom:8px;}
+.diff-name{font-size:.9rem;font-weight:700;letter-spacing:4px;color:#00f0f0;}
+.diff-sub{font-size:.55rem;opacity:.5;margin-top:5px;letter-spacing:2px;}
+/* GAME */
+#game-screen{flex-direction:row;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+.side{display:flex;flex-direction:column;gap:8px;min-width:120px;}
+.panel{background:#12122a;border:1px solid #00f0f044;padding:10px 14px;}
+.panel-label{font-size:.45rem;letter-spacing:4px;opacity:.5;margin-bottom:4px;}
+.panel-val{font-size:1.1rem;font-weight:700;color:#00f0f0;}
+#board-wrap{position:relative;}
+#board{display:block;border:2px solid #00f0f044;}
+#pause-overlay{display:none;position:absolute;inset:0;background:#000000aa;align-items:center;justify-content:center;flex-direction:column;z-index:10;}
+#pause-overlay.show{display:flex;}
+.boost-btn{background:transparent;border:1px solid #00f0f044;color:#00f0f044;font-family:'Courier New',monospace;font-size:.55rem;padding:6px 8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px;letter-spacing:1px;transition:all .2s;}
+.boost-btn.has{border-color:#00f0f0;color:#00f0f0;}
+.boost-btn.has:hover{background:#00f0f022;}
+.boost-count{background:#00f0f0;color:#0a0a1a;padding:1px 5px;font-size:.5rem;border-radius:2px;}
+.controls-hint{font-size:.45rem;letter-spacing:2px;opacity:.4;line-height:2;}
+.tag{font-size:.45rem;letter-spacing:2px;padding:6px;text-align:center;border-radius:2px;animation:pulse 1s infinite;}
+.tag-ice{background:#0088ff22;border:1px solid #0088ff;color:#88ccff;}
+.tag-bomb{background:#ff440022;border:1px solid #ff4400;color:#ff8844;}
+/* GAMEOVER */
+#gameover-score{font-size:2.5rem;font-weight:900;color:#00f0f0;margin:8px 0;}
+/* SHOP */
+#shop-screen{max-width:680px;width:100%;}
+.shop-header{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:16px;}
+.shop-title{font-size:1.6rem;font-weight:900;letter-spacing:8px;color:#00f0f0;}
+.tabs{display:flex;gap:4px;width:100%;margin-bottom:14px;}
+.tab{flex:1;padding:10px;background:transparent;border:1px solid #00f0f0;color:#00f0f0;font-family:'Courier New',monospace;font-weight:700;letter-spacing:4px;font-size:.65rem;cursor:pointer;transition:all .2s;}
+.tab.active{background:#00f0f0;color:#0a0a1a;}
+#skins-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;width:100%;}
+.skin-card{background:#12122a;border:2px solid #00f0f022;padding:12px;cursor:pointer;transition:all .25s;position:relative;}
+.skin-card:hover{box-shadow:0 0 20px #00f0f044;}
+.skin-card.active-skin{border-color:#00f0f0;}
+.skin-tag{position:absolute;top:6px;right:6px;background:#00f0f0;color:#0a0a1a;font-size:.4rem;letter-spacing:2px;padding:2px 5px;}
+.skin-swatches{display:flex;flex-wrap:wrap;gap:3px;width:66px;margin-bottom:8px;}
+.swatch{width:14px;height:14px;border-radius:2px;}
+.skin-name{font-weight:700;letter-spacing:2px;font-size:.75rem;color:#00f0f0;margin-bottom:4px;}
+.skin-price{font-size:.65rem;color:#ffd700;font-weight:700;}
+#boosters-list{display:flex;flex-direction:column;gap:10px;width:100%;}
+.boost-row{background:#12122a;border:1px solid #00f0f033;padding:12px 16px;display:flex;align-items:center;gap:14px;}
+.boost-icon{font-size:2rem;}
+.boost-info{flex:1;}
+.boost-info-name{font-weight:700;letter-spacing:2px;color:#00f0f0;font-size:.8rem;}
+.boost-info-desc{font-size:.55rem;opacity:.55;margin-top:2px;}
+.boost-info-inv{font-size:.5rem;margin-top:4px;color:#888;}
+.boost-buy-btn{background:#00f0f022;border:1px solid #00f0f0;color:#00f0f0;font-family:'Courier New',monospace;font-weight:700;font-size:.6rem;letter-spacing:2px;padding:7px 14px;cursor:pointer;transition:all .2s;}
+.boost-buy-btn:hover{background:#00f0f0;color:#0a0a1a;}
+.boost-buy-price{color:#ffd700;font-weight:700;font-size:.85rem;margin-bottom:6px;text-align:center;}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px 24px;font-weight:700;letter-spacing:4px;font-size:.65rem;z-index:999;border-radius:2px;display:none;font-family:'Courier New',monospace;}
+.back-btn{background:transparent;border:none;color:#00f0f0;cursor:pointer;letter-spacing:4px;font-family:'Courier New',monospace;font-size:.65rem;opacity:.7;margin-bottom:8px;align-self:flex-start;}
+@keyframes glow{0%,100%{text-shadow:0 0 10px currentColor,0 0 20px currentColor}50%{text-shadow:0 0 25px currentColor,0 0 50px currentColor,0 0 70px currentColor}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="home-screen">
+    <div class="subtitle">◈ ARCADE CLASSICS ◈</div>
+    <div id="title">TETRIS</div>
+    <div class="dots">◈ ◈ ◈ ◈ ◈ ◈ ◈</div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-label">HIGH SCORE</div><div class="stat-val" id="hs-display">0</div></div>
+      <div class="stat-box"><div class="stat-label">COINS</div><div class="stat-val coin-val" id="coins-display">⬡ 500</div></div>
+    </div>
+    <button class="btn" onclick="showScreen('diff-screen')">▶ PLAY</button>
+    <button class="btn" onclick="showScreen('shop-screen');renderShop()">◈ SHOP</button>
+    <button class="btn btn-red" onclick="if(confirm('Exit game?'))window.close()">✕ EXIT</button>
+  </div>
+
+  <!-- DIFFICULTY -->
+  <div class="screen" id="diff-screen">
+    <button class="back-btn" onclick="showScreen('home-screen')">← BACK</button>
+    <div style="font-size:1.6rem;font-weight:900;letter-spacing:8px;color:#00f0f0;margin-bottom:6px;">SELECT DIFFICULTY</div>
+    <div style="font-size:.55rem;letter-spacing:4px;opacity:.4;margin-bottom:24px;">CHOOSE YOUR CHALLENGE</div>
+    <div class="diff-cards">
+      <div class="diff-card" onclick="startGame('Easy')"><div class="diff-icon">🟢</div><div class="diff-name">EASY</div><div class="diff-sub">Relaxed pace<br>700ms/drop</div></div>
+      <div class="diff-card" onclick="startGame('Medium')"><div class="diff-icon">🟡</div><div class="diff-name">MEDIUM</div><div class="diff-sub">Classic speed<br>400ms/drop</div></div>
+      <div class="diff-card" onclick="startGame('Hard')"><div class="diff-icon">🔴</div><div class="diff-name">HARD</div><div class="diff-sub">Lightning fast<br>180ms/drop</div></div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div class="screen" id="game-screen">
+    <div class="side">
+      <div class="panel"><div class="panel-label">SCORE</div><div class="panel-val" id="g-score">0</div></div>
+      <div class="panel"><div class="panel-label">COINS</div><div class="panel-val coin-val" id="g-coins">⬡ 0</div></div>
+      <div class="panel"><div class="panel-label">LINES</div><div class="panel-val" id="g-lines">0</div></div>
+      <div class="panel"><div class="panel-label">LEVEL</div><div class="panel-val" id="g-level">1</div></div>
+      <div id="tag-ice" class="tag tag-ice" style="display:none">🧊 FROZEN</div>
+      <div id="tag-bomb" class="tag tag-bomb" style="display:none">💣 CLICK BLOCK</div>
+      <button class="btn" style="width:100%;font-size:.6rem;padding:8px" onclick="togglePause()">⏸ PAUSE</button>
+      <button class="btn btn-red" style="width:100%;font-size:.6rem;padding:8px" onclick="endToHome()">⌂ HOME</button>
+    </div>
+    <div id="board-wrap">
+      <canvas id="board" width="300" height="600"></canvas>
+      <div id="pause-overlay">
+        <div style="font-size:2rem;font-weight:900;letter-spacing:8px;color:#00f0f0;animation:glow 2s infinite">PAUSED</div>
+        <button class="btn" style="margin-top:16px" onclick="togglePause()">▶ RESUME</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <div class="panel-label">NEXT</div>
+        <canvas id="next-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-label" style="margin-bottom:8px">BOOSTERS</div>
+        <button class="boost-btn" id="bb-bomb" onclick="activateBooster('bomb')">
+          <span>💣 BOMB</span><span class="boost-count" id="bc-bomb">0</span>
+        </button>
+        <button class="boost-btn" id="bb-row" onclick="activateBooster('row')">
+          <span>⚡ ROW</span><span class="boost-count" id="bc-row">0</span>
+        </button>
+        <button class="boost-btn" id="bb-slow" onclick="activateBooster('slow')">
+          <span>🧊 FREEZE</span><span class="boost-count" id="bc-slow">0</span>
+        </button>
+        <button class="boost-btn" id="bb-clear" onclick="activateBooster('clear')">
+          <span>☄️ METEOR</span><span class="boost-count" id="bc-clear">0</span>
+        </button>
+      </div>
+      <div class="panel controls-hint">
+        <div style="color:#00f0f0;opacity:.8;margin-bottom:4px">CONTROLS</div>
+        ← → Move<br>↑ Rotate<br>↓ Soft drop<br>SPC Hard drop<br>P Pause
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="screen" id="over-screen">
+    <div style="font-size:2.5rem;font-weight:900;letter-spacing:6px;color:#ff4444;animation:glow 2s infinite">GAME OVER</div>
+    <div style="opacity:.4;letter-spacing:8px;font-size:.6rem;margin:8px 0 20px">◈ ◈ ◈ ◈ ◈</div>
+    <div class="panel" style="text-align:center;padding:18px 44px;margin-bottom:20px;">
+      <div class="panel-label">FINAL SCORE</div>
+      <div id="gameover-score" style="font-size:2.5rem;font-weight:900;color:#00f0f0"></div>
+      <div id="gameover-sub" style="font-size:.6rem;opacity:.5;margin-top:4px"></div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <button class="btn" onclick="startGame(currentDiff)">↺ RETRY</button>
+      <button class="btn" onclick="showScreen('home-screen');updateHomeStats()">⌂ HOME</button>
+    </div>
+  </div>
+
+  <!-- SHOP -->
+  <div class="screen" id="shop-screen">
+    <div class="shop-header">
+      <div>
+        <button class="back-btn" onclick="showScreen('home-screen');updateHomeStats()">← BACK</button>
+        <div class="shop-title">SHOP</div>
+      </div>
+      <div class="panel" style="text-align:right;padding:10px 18px">
+        <div class="panel-label">BALANCE</div>
+        <div class="panel-val coin-val" id="shop-coins">⬡ 0</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-skins" onclick="switchTab('skins')">🎨 SKINS</button>
+      <button class="tab" id="tab-boosters" onclick="switchTab('boosters')">⚡ BOOSTERS</button>
+    </div>
+    <div id="skins-grid"></div>
+    <div id="boosters-list" style="display:none"></div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let coins = 500, highScore = 0;
+let ownedSkins = ['classic'], activeSkin = 'classic';
+let inventory = {bomb:0, row:0, slow:0, clear:0};
+let currentDiff = 'Medium';
+
+const SPEEDS = {Easy:700, Medium:400, Hard:180};
+
+const SKINS = [
+  {id:'classic', name:'Classic',    price:0,    colors:{I:'#00f0f0',O:'#f0f000',T:'#a000f0',S:'#00f000',Z:'#f00000',J:'#0000f0',L:'#f0a000',bg:'#0a0a1a',grid:'#12122a',border:'#00f0f0'}},
+  {id:'neon',    name:'Neon Nights',price:300,  colors:{I:'#ff00ff',O:'#ffff00',T:'#00ffff',S:'#ff6600',Z:'#ff0099',J:'#6600ff',L:'#00ff99',bg:'#0d0010',grid:'#1a0020',border:'#ff00ff'}},
+  {id:'pastel',  name:'Candy Dream',price:500,  colors:{I:'#aef9ff',O:'#ffe4a8',T:'#e8b4ff',S:'#b4ffcc',Z:'#ffb4b4',J:'#b4c8ff',L:'#ffd4b4',bg:'#fff5f8',grid:'#ffe8f0',border:'#ffaacc'}},
+  {id:'lava',    name:'Lava World', price:750,  colors:{I:'#ff4400',O:'#ff8800',T:'#ff2200',S:'#ffaa00',Z:'#ff0000',J:'#cc2200',L:'#ff6600',bg:'#1a0500',grid:'#2a0800',border:'#ff4400'}},
+  {id:'arctic',  name:'Arctic',     price:1000, colors:{I:'#aaddff',O:'#ffffff',T:'#88ccff',S:'#ccffff',Z:'#ddeeff',J:'#5599ff',L:'#99ddff',bg:'#050d20',grid:'#0a1530',border:'#aaddff'}},
+  {id:'gold',    name:'✦ Gold VIP', price:2000, colors:{I:'#ffd700',O:'#ffec44',T:'#ff9900',S:'#ffe066',Z:'#ffc200',J:'#e68000',L:'#ffa500',bg:'#0f0a00',grid:'#1e1400',border:'#ffd700'}},
+];
+
+const BOOSTERS = [
+  {id:'bomb',  name:'💣 Block Bomb',   desc:'Click any block to destroy it',   price:800},
+  {id:'row',   name:'⚡ Row Zapper',   desc:'Clears the bottom row instantly', price:1200},
+  {id:'slow',  name:'🧊 Freeze Time',  desc:'Slows drop speed for 10 seconds', price:2000},
+  {id:'clear', name:'☄️ Meteor Strike',desc:'Clears bottom 3 rows at once',    price:5000},
+];
+
+// ── Screen routing ─────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateHomeStats() {
+  document.getElementById('hs-display').textContent = highScore.toLocaleString();
+  document.getElementById('coins-display').textContent = '⬡ ' + coins.toLocaleString();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = ok ? getSkin().colors.border : '#ff4444';
+  t.style.color = ok ? getSkin().colors.bg : '#fff';
+  t.style.display = 'block';
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.style.display='none', 2000);
+}
+
+function getSkin() { return SKINS.find(s => s.id === activeSkin); }
+
+// ── Apply skin theme ───────────────────────────────────────────────────────
+function applySkin() {
+  const C = getSkin().colors;
+  document.body.style.background = C.bg;
+  const r = document.documentElement.style;
+  // update CSS vars used by .btn, etc
+  document.querySelectorAll('.btn:not(.btn-red)').forEach(b => {
+    b.style.setProperty('--bc', C.border);
+  });
+  document.querySelectorAll('.diff-card').forEach(c => {
+    c.style.borderColor = C.border + '33';
+  });
+  document.getElementById('title').style.color = C.border;
+  document.getElementById('title').style.textShadow = `0 0 20px ${C.border}, 0 0 40px ${C.border}`;
+  // Update boost buttons
+  ['bomb','row','slow','clear'].forEach(id => {
+    const btn = document.getElementById('bb-'+id);
+    if (!btn) return;
+    const has = inventory[id] > 0;
+    btn.className = 'boost-btn' + (has?' has':'');
+    btn.style.borderColor = has ? C.border : C.border+'44';
+    btn.style.color = has ? C.border : C.border+'44';
+    const cnt = document.getElementById('bc-'+id);
+    cnt.style.background = C.border;
+    cnt.style.color = C.bg;
+    cnt.textContent = inventory[id] || 0;
+  });
+}
+
+// ── TETRIS GAME ENGINE ─────────────────────────────────────────────────────
+const COLS=10, ROWS=20, CELL=30;
+const PIECES = {
+  I:{shape:[[1,1,1,1]],       c:'I'},
+  O:{shape:[[1,1],[1,1]],     c:'O'},
+  T:{shape:[[0,1,0],[1,1,1]], c:'T'},
+  S:{shape:[[0,1,1],[1,1,0]], c:'S'},
+  Z:{shape:[[1,1,0],[0,1,1]], c:'Z'},
+  J:{shape:[[1,0,0],[1,1,1]], c:'J'},
+  L:{shape:[[0,0,1],[1,1,1]], c:'L'},
+};
+const PKS = Object.keys(PIECES);
+
+let board, piece, nextPiece, score, lines, level;
+let dropInterval, paused=false, gameOver=false, bombMode=false, frozen=false;
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const nCanvas = document.getElementById('next-canvas');
+const nCtx = nCanvas.getContext('2d');
+
+function emptyBoard(){ return Array.from({length:ROWS}, ()=>Array(COLS).fill(null)); }
+function randPiece(){ const k=PKS[Math.floor(Math.random()*PKS.length)],p=PIECES[k]; return {shape:p.shape.map(r=>[...r]),c:p.c,x:Math.floor(COLS/2)-Math.floor(p.shape[0].length/2),y:0}; }
+function rotate(s){ return s[0].map((_,i)=>s.map(r=>r[i]).reverse()); }
+function collides(b,p,dx=0,dy=0,sh=p.shape){
+  for(let r=0;r<sh.length;r++) for(let c=0;c<sh[r].length;c++)
+    if(sh[r][c]){const nx=p.x+c+dx,ny=p.y+r+dy; if(nx<0||nx>=COLS||ny>=ROWS)return true; if(ny>=0&&b[ny][nx])return true;}
+  return false;
+}
+
+function startGame(diff) {
+  currentDiff = diff;
+  board = emptyBoard();
+  piece = randPiece();
+  nextPiece = randPiece();
+  score=0; lines=0; level=1;
+  paused=false; gameOver=false; bombMode=false; frozen=false;
+  clearInterval(dropInterval);
+  document.getElementById('tag-ice').style.display='none';
+  document.getElementById('tag-bomb').style.display='none';
+  showScreen('game-screen');
+  applySkin();
+  updateGameUI();
+  startDrop();
+  canvas.onclick = handleBoardClick;
+}
+
+function startDrop(){
+  clearInterval(dropInterval);
+  const speed = frozen ? SPEEDS[currentDiff]*2 : Math.max(80, SPEEDS[currentDiff]-(level-1)*25);
+  dropInterval = setInterval(()=>{
+    if(paused||gameOver)return;
+    if(collides(board,piece,0,1)) lockPiece();
+    else { piece.y++; draw(); }
+  }, speed);
+}
+
+function lockPiece(){
+  piece.shape.forEach((row,r)=>row.forEach((v,c)=>{if(v)board[piece.y+r][piece.x+c]=piece.c;}));
+  let cleared=0;
+  for(let r=ROWS-1;r>=0;r--){
+    if(board[r].every(c=>c)){board.splice(r,1);board.unshift(Array(COLS).fill(null));cleared++;r++;}
+  }
+  const pts=[0,100,300,500,800][cleared]*level;
+  score+=pts; lines+=cleared;
+  coins+=Math.floor(pts/10)+cleared*5;
+  level=Math.max(1,Math.floor(lines/10)+1);
+  if(score>highScore)highScore=score;
+  piece=nextPiece; nextPiece=randPiece();
+  if(collides(board,piece)){ endGame(); return; }
+  updateGameUI();
+  startDrop();
+  draw();
+}
+
+function endGame(){
+  gameOver=true; clearInterval(dropInterval);
+  document.getElementById('gameover-score').textContent=score.toLocaleString();
+  document.getElementById('gameover-sub').textContent=`Lines: ${lines} · Level: ${level}`;
+  setTimeout(()=>{showScreen('over-screen');updateHomeStats();},400);
+}
+
+function endToHome(){ clearInterval(dropInterval); gameOver=true; showScreen('home-screen'); updateHomeStats(); }
+
+function togglePause(){
+  paused=!paused;
+  document.getElementById('pause-overlay').classList.toggle('show',paused);
+  const pb=document.querySelector('#game-screen .btn');
+  pb.textContent=paused?'▶ RESUME':'⏸ PAUSE';
+}
+
+function updateGameUI(){
+  document.getElementById('g-score').textContent=score.toLocaleString();
+  document.getElementById('g-coins').textContent='⬡ '+coins.toLocaleString();
+  document.getElementById('g-lines').textContent=lines;
+  document.getElementById('g-level').textContent=level;
+  applySkin();
+}
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+function draw(){
+  const C=getSkin().colors;
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,300,600);
+  // Grid lines
+  ctx.strokeStyle=C.grid+'aa'; ctx.lineWidth=0.5;
+  for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(c*CELL,0);ctx.lineTo(c*CELL,600);ctx.stroke();}
+  for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*CELL);ctx.lineTo(300,r*CELL);ctx.stroke();}
+  // Board
+  board.forEach((row,r)=>row.forEach((v,c)=>{ if(v)drawCell(ctx,c,r,C[v]); }));
+  // Ghost
+  if(piece){
+    let dy=0; while(!collides(board,piece,0,dy+1))dy++;
+    const ghost={...piece,y:piece.y+dy};
+    ghost.shape.forEach((row,r)=>row.forEach((v,c)=>{
+      if(v){ ctx.fillStyle=C[ghost.c]+'33'; ctx.strokeStyle=C[ghost.c]+'66'; ctx.lineWidth=1;
+        ctx.fillRect((ghost.x+c)*CELL,(ghost.y+r)*CELL,CELL,CELL);
+        ctx.strokeRect((ghost.x+c)*CELL,(ghost.y+r)*CELL,CELL,CELL); }
+    }));
+    // Active piece
+    piece.shape.forEach((row,r)=>row.forEach((v,c)=>{ if(v)drawCell(ctx,piece.x+c,piece.y+r,C[piece.c]); }));
+  }
+  drawNext();
+}
+
+function drawCell(c,x,y,color){
+  c.fillStyle=color;
+  c.fillRect(x*CELL+1,y*CELL+1,CELL-2,CELL-2);
+  c.fillStyle='rgba(255,255,255,0.2)';
+  c.fillRect(x*CELL+1,y*CELL+1,CELL-2,4);
+  c.fillRect(x*CELL+1,y*CELL+1,4,CELL-2);
+  c.fillStyle='rgba(0,0,0,0.3)';
+  c.fillRect(x*CELL+1,y*CELL+CELL-5,CELL-2,4);
+  c.shadowColor=color; c.shadowBlur=6;
+  c.fillStyle=color; c.fillRect(x*CELL+1,y*CELL+1,CELL-2,CELL-2);
+  c.shadowBlur=0;
+}
+
+function drawNext(){
+  const C=getSkin().colors;
+  nCtx.fillStyle=C.bg; nCtx.fillRect(0,0,80,80);
+  if(!nextPiece)return;
+  const s=nextPiece.shape, rows=s.length, cols=s[0].length;
+  const ox=Math.floor((4-cols)/2), oy=Math.floor((4-rows)/2);
+  s.forEach((row,r)=>row.forEach((v,c)=>{ if(v)drawCell(nCtx,ox+c,oy+r,C[nextPiece.c]); }));
+}
+
+// ── Input ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e=>{
+  if(!document.getElementById('game-screen').classList.contains('active'))return;
+  if(gameOver)return;
+  if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key))e.preventDefault();
+  if(e.key==='p'||e.key==='P'||e.key==='Escape'){togglePause();return;}
+  if(paused)return;
+  if(e.key==='ArrowLeft'&&!collides(board,piece,-1,0)){piece.x--;draw();}
+  else if(e.key==='ArrowRight'&&!collides(board,piece,1,0)){piece.x++;draw();}
+  else if(e.key==='ArrowDown'){if(!collides(board,piece,0,1))piece.y++;else lockPiece();draw();}
+  else if(e.key==='ArrowUp'){const rot=rotate(piece.shape);if(!collides(board,piece,0,0,rot)){piece.shape=rot;draw();}}
+  else if(e.key===' '){let dy=0;while(!collides(board,piece,0,dy+1))dy++;piece.y+=dy;draw();setTimeout(lockPiece,30);}
+});
+
+function handleBoardClick(e){
+  if(!bombMode||paused||gameOver)return;
+  const rect=canvas.getBoundingClientRect();
+  const c=Math.floor((e.clientX-rect.left)/CELL), r=Math.floor((e.clientY-rect.top)/CELL);
+  if(r>=0&&r<ROWS&&c>=0&&c<COLS&&board[r][c]){
+    board[r][c]=null; bombMode=false;
+    document.getElementById('tag-bomb').style.display='none';
+    canvas.style.cursor='default'; draw();
+  }
+}
+
+// ── Boosters ───────────────────────────────────────────────────────────────
+function activateBooster(id){
+  if(!inventory[id]||inventory[id]<1||paused||gameOver)return;
+  inventory[id]--;
+  if(id==='bomb'){
+    bombMode=true;
+    document.getElementById('tag-bomb').style.display='block';
+    canvas.style.cursor='crosshair';
+  } else if(id==='row'){
+    board.pop(); board.unshift(Array(COLS).fill(null)); draw();
+  } else if(id==='slow'){
+    frozen=true;
+    document.getElementById('tag-ice').style.display='block';
+    startDrop();
+    setTimeout(()=>{frozen=false;document.getElementById('tag-ice').style.display='none';startDrop();},10000);
+  } else if(id==='clear'){
+    for(let i=0;i<3;i++){board.pop();board.unshift(Array(COLS).fill(null));}
+    draw();
+  }
+  updateGameUI();
+}
+
+// ── SHOP ───────────────────────────────────────────────────────────────────
+function renderShop(){
+  const C=getSkin().colors;
+  document.getElementById('shop-coins').textContent='⬡ '+coins.toLocaleString();
+  // Update tab colors
+  document.querySelectorAll('.tab').forEach(t=>{ t.style.borderColor=C.border; t.style.color=C.border; });
+  document.querySelectorAll('.tab.active').forEach(t=>{ t.style.background=C.border; t.style.color=C.bg; });
+
+  // Skins
+  const sg=document.getElementById('skins-grid');
+  sg.innerHTML='';
+  SKINS.forEach(s=>{
+    const owned=ownedSkins.includes(s.id), active=activeSkin===s.id;
+    const d=document.createElement('div');
+    d.className='skin-card'+(active?' active-skin':'');
+    d.style.borderColor=active?C.border:owned?C.border+'55':C.border+'22';
+    if(active){ const tag=document.createElement('div');tag.className='skin-tag';tag.style.background=C.border;tag.style.color=C.bg;tag.textContent='ACTIVE';d.appendChild(tag); }
+    const sw=document.createElement('div'); sw.className='skin-swatches';
+    'IOTZJSL'.split('').forEach(k=>{ const sp=document.createElement('div');sp.className='swatch';sp.style.background=s.colors[k];sp.style.boxShadow=`0 0 4px ${s.colors[k]}`;sw.appendChild(sp); });
+    d.appendChild(sw);
+    const nm=document.createElement('div');nm.className='skin-name';nm.style.color=C.border;nm.textContent=s.name;d.appendChild(nm);
+    const pr=document.createElement('div');pr.className='skin-price';pr.textContent=s.price===0?'FREE':owned?'✓ OWNED':'⬡ '+s.price.toLocaleString();d.appendChild(pr);
+    d.onclick=()=>buySkin(s);
+    d.onmouseenter=()=>d.style.boxShadow=`0 0 20px ${C.border}44`;
+    d.onmouseleave=()=>d.style.boxShadow='none';
+    sg.appendChild(d);
+  });
+
+  // Boosters
+  const bl=document.getElementById('boosters-list');
+  bl.innerHTML='';
+  BOOSTERS.forEach(b=>{
+    const row=document.createElement('div'); row.className='boost-row';
+    row.style.borderColor=C.border+'33';
+    row.innerHTML=`
+      <div class="boost-icon">${b.name.split(' ')[0]}</div>
+      <div class="boost-info">
+        <div class="boost-info-name" style="color:${C.border}">${b.name}</div>
+        <div class="boost-info-desc">${b.desc}</div>
+        <div class="boost-info-inv">In inventory: <span style="color:${C.border};font-weight:700">${inventory[b.id]||0}</span></div>
+      </div>
+      <div style="text-align:center">
+        <div class="boost-buy-price">⬡ ${b.price.toLocaleString()}</div>
+        <button class="boost-buy-btn" style="border-color:${C.border};color:${C.border}" onmouseenter="this.style.background='${C.border}';this.style.color='${C.bg}'" onmouseleave="this.style.background='transparent';this.style.color='${C.border}'">BUY</button>
+      </div>`;
+    row.querySelector('.boost-buy-btn').onclick=()=>buyBooster(b);
+    bl.appendChild(row);
+  });
+}
+
+function switchTab(tab){
+  document.getElementById('skins-grid').style.display=tab==='skins'?'grid':'none';
+  document.getElementById('boosters-list').style.display=tab==='boosters'?'flex':'none';
+  document.getElementById('tab-skins').classList.toggle('active',tab==='skins');
+  document.getElementById('tab-boosters').classList.toggle('active',tab==='boosters');
+  const C=getSkin().colors;
+  ['tab-skins','tab-boosters'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el.classList.contains('active')){el.style.background=C.border;el.style.color=C.bg;}
+    else{el.style.background='transparent';el.style.color=C.border;}
+  });
+}
+
+function buySkin(s){
+  if(ownedSkins.includes(s.id)){ activeSkin=s.id; applySkinGlobal(); showToast('Skin equipped!'); renderShop(); return; }
+  if(coins<s.price){ showToast('Not enough coins!',false); return; }
+  coins-=s.price; ownedSkins.push(s.id); activeSkin=s.id;
+  applySkinGlobal(); showToast(s.name+' equipped!'); renderShop();
+}
+
+function buyBooster(b){
+  if(coins<b.price){ showToast('Not enough coins!',false); return; }
+  coins-=b.price; inventory[b.id]=(inventory[b.id]||0)+1;
+  showToast(b.name+' added!'); renderShop();
+}
+
+function applySkinGlobal(){
+  const C=getSkin().colors;
+  document.body.style.background=C.bg;
+  document.getElementById('title').style.color=C.border;
+  document.getElementById('title').style.textShadow=`0 0 20px ${C.border},0 0 40px ${C.border}`;
+  document.querySelectorAll('.stat-val:not(.coin-val)').forEach(el=>el.style.color=C.border);
+  document.querySelectorAll('.diff-name').forEach(el=>el.style.color=C.border);
+  document.querySelectorAll('.subtitle,.dots').forEach(el=>el.style.color=C.border);
+  document.querySelectorAll('.btn:not(.btn-red)').forEach(b=>{
+    b.style.borderColor=C.border; b.style.color=C.border;
+    b.onmouseenter=()=>{b.style.background=C.border;b.style.color=C.bg;};
+    b.onmouseleave=()=>{b.style.background='transparent';b.style.color=C.border;};
+  });
+  document.querySelectorAll('.tab').forEach(t=>{ t.style.borderColor=C.border; });
+  document.querySelectorAll('.shop-title,.panel-val:not(.coin-val),.diff-card .diff-name').forEach(el=>el.style.color=C.border);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+applySkinGlobal();
+updateHomeStats();
+</script>
+</body>
+</html>
